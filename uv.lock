@@ -42,6 +42,7 @@ conflicts = [[
 
 [manifest]
 members = [
+    "ltx-blender-bridge",
     "ltx-core",
     "ltx-pipelines",
     "ltx-trainer",
@@ -2060,6 +2061,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/be/1d/189af6a0a40138cab75523c229f486be8d82f00e28ca4e9d80b2e08fe114/llguidance-0.7.29-cp39-abi3-win32.whl", hash = "sha256:c97f16ddd6be28f4d176eaaa493102b981ba5470299253903de9a764e2501ef3", size = 2535564, upload-time = "2025-06-06T01:32:45.589Z" },
     { url = "https://files.pythonhosted.org/packages/9a/b6/aa9dd5ac6215efd1071ab2af9547e7b777743e3e8ed48a1074f458042769/llguidance-0.7.29-cp39-abi3-win_amd64.whl", hash = "sha256:83e175212effb655f7e19b4c642b8d013a42b8f17e0baaf869c607a2fc5438f9", size = 2746679, upload-time = "2025-06-06T01:32:43.489Z" },
 ]
+
+[[package]]
+name = "ltx-blender-bridge"
+version = "0.1.0"
+source = { editable = "packages/ltx-blender-bridge" }
 
 [[package]]
 name = "ltx-core"
