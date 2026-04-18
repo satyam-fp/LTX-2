@@ -1,0 +1,91 @@
+# Improvement roadmap for 3D-guided video generation
+
+Captured after the shot_07 baseline (1536×1024, depth_strength 1.3, detailer@0.7, seed 42, `--no-matte --no-camera-lora`).
+Use this as a menu when picking the next experiment.
+
+---
+
+## Current baseline, for reference
+
+- Scene: `scenes/bed-room-new-2.blend`, frames 1–121 (5.04s @ 24fps), camera motion class `dolly_out`.
+- Export: `blender_export.py` with `--depth-near 0.3 --depth-far 6.0 --width 1536 --height 1024`.
+- Run: `ltx-blender-run --manifest renders/bedroom_shot_07/shots.json --no-matte --no-camera-lora`.
+- Weights: distilled 22B checkpoint, x2 spatial upscaler, Gemma-3-12B, IC-LoRA-Union-Control, IC-LoRA-Detailer (19B on 22B base — untested whether it helps).
+- Typical wall time on RTX PRO 6000: ~80s per 5s clip at 1536×1024.
+
+---
+
+## Axis 1 — Control-signal fidelity (what Blender feeds LTX-2)
+
+| Lever | Impact | Effort | What it does | How to test it helped |
+|---|---|---|---|---|
+| Add **normal-map pass** from Blender as a second Union-Control input | HIGH | ~1hr | Union-Control was trained on depth + canny + normals *jointly*. Stacking normals alongside depth gives the model sharper surface orientation info at glancing angles. Expected benefit: cleaner wall/floor transitions, less surface confusion on the wardrobe. | Compare same prompt w/ depth-only vs depth+normals at the same seed. Look at wall-floor seam and wardrobe face. |
+| **Raised-floor matte** (background=0.7, subjects=1.0 — not the 0/1 setup we tried) | MED | ~30m | Currently the matte suppresses background to 0 attention, which is why we have to run `--no-matte`. A raised-floor variant applies extra emphasis to subjects while preserving background coherence. Requires a one-liner tweak in `_load_mask_video` or a new `--matte-floor` CLI arg. | A/B the seam between bed and wardrobe — should stay cleaner with raised-floor matte on. |
+| Higher-bit-depth depth encode (`yuv420p10le` or ProRes 4444) | LOW-MED | ~15m | Current `yuv420p` 8-bit depth throws away precision in depth gradients; we saw this show up as "staircase" banding in smooth distance falloffs. | Visual compare a gradient region (far wall) between 8-bit and 10-bit depth runs. |
+| **Cycles-render the hero.png** at 256 samples (instead of EEVEE 32-sample preview) | MED | ~20m | `hero.png` is the first-frame anchor driving style. EEVEE 32-sample is rough; a Cycles 256-sample render gives a much richer starting anchor. Render only frame 1 so it's cheap (~1-2min for one Cycles frame). | First-frame style fidelity of the output should be noticeably tighter. |
+| Extract a **Canny-edge pass** from Blender (freestyle or edge mask) | MED | ~45m | Union-Control accepts canny edges — another stackable control signal that locks silhouettes tightly. | Edge fidelity of wardrobe doors / bed frame against the generated video. |
+
+---
+
+## Axis 2 — Model / pipeline choices
+
+| Lever | Impact | Effort | What it does | Risks |
+|---|---|---|---|---|
+| **Temporal upscaler** — wire in `ltx-2.3-temporal-upscaler-x2-1.0.safetensors` to go 24fps → 48fps | HIGH | ~2hr | Motion becomes buttery-smooth; the #1 "looks pro" upgrade. Download weights + add a stage-3 wrapper in `runner.py`. | Adds gen time (~30s per shot). Needs to integrate with the existing two-stage distilled pipeline. |
+| Drop Detailer LoRA and A/B | LOW-MED | ~5m | We never verified whether the 19B Detailer on 22B base helps or degrades. Need one clean A/B at otherwise identical params. | None — pure diagnostic. |
+| `depth_strength` sweep (0.8 / 1.0 / 1.3 / 1.5 / 1.8) | MED | ~10m per point | Finds the Pareto front of geometry fidelity vs texture invention. Too low = drift; too high = can feel "painted over." | None — cheap. |
+| Switch to **HQ pipeline** (`TI2VidTwoStagesHQPipeline`, full 22B dev checkpoint, res_2s sampler) | HIGH theoretical | ~1 day | Much higher detail ceiling; fewer inference steps for equivalent quality. | **Loses IC-LoRA-Union-Control** → no depth conditioning. Only viable if a strong style LoRA carries the look. Would gut the 3D-guided core unless we compensate. |
+| Explore **FactoryGuidedDenoiser** paths with CFG/STG tuning | MED | ~3hr | Non-distilled pipelines expose CFG/STG knobs; we could tighten prompt adherence at the cost of speed. | Requires switching off distilled + losing IC-LoRA. |
+
+---
+
+## Axis 3 — Prompting & consistency
+
+| Lever | Impact | Effort | What it does |
+|---|---|---|---|
+| `enhance_prompt=True` flag in the runner manifest | LOW-MED | ~2m | Model rewrites your prompt using its internal embellishment template. Sometimes helps, sometimes over-embellishes. Cheap to A/B. |
+| **Seed sweep** (run 4 seeds, pick best) | LOW-MED | ~15m per shot | Same prompt, same depth, different noise → significantly different results. Cheap "quality lottery" for hero shots. |
+| **Custom style LoRA** via `ltx-trainer` | VERY HIGH | 1–3 days | THE answer for repeatable aesthetic across shots. Gather 30–100 reference frames of a target look → train → reuse forever. Documented in `packages/ltx-trainer/`. This is the single biggest long-run quality lever. |
+| Prompt micro-detail tuning (lens type, f-stop, lighting kelvin, specific material names) | LOW-MED | ongoing | We've already gone deep here in the shot_07 prompt; diminishing returns unless a new scene type benefits. |
+
+---
+
+## Axis 4 — Resolution / detail
+
+| Lever | Impact | Effort |
+|---|---|---|
+| Bump to **1920×1280** (3:2, 128-div: 15×10) — 2.3× pixels | MED | ~15m export + ~2m gen |
+| Bump to **2048×1408** (~3:2, 128-div: 16×11) — 3.5× pixels | MED | ~25m + ~3m |
+| Post-process with **RIFE or FILM** (external) to 48/60fps | MED-HIGH | ~1hr one-time setup |
+
+At 1536×1024 we're already within reasonable gen times (<1.5min). Resolution bumps beyond 2048 wide start hitting VAE and attention costs hard.
+
+---
+
+## Axis 5 — Longer-form content
+
+| Lever | Impact | Effort | Status |
+|---|---|---|---|
+| **Overlap + crossfade** chaining (replace hard cut between chained shots) | HIGH for long-form | ~2hr | Current E1/E2/E3 chain experiments showed quality drop at seams. Crossfade over ~15 frames would blend the transition instead of cutting. |
+| **RetakePipeline** to re-gen problematic middle segments of a long single clip | MED | ~2hr | `RetakePipeline` already exists in `ltx-pipelines`. Would mean: run a long single clip, identify weak temporal window, re-gen just that segment, stitch back. |
+| Keyframe-interpolation pipeline for scene-beat control | MED | ~3hr | `KeyframeInterpolationPipeline` lets you anchor multiple frames throughout a shot — useful if you have hand-chosen beat frames from Blender. |
+
+---
+
+## Ranked recommendations (April 2026)
+
+1. **Temporal upscaler → 48fps output.** Biggest visible win per hour spent. Currently every generation has a subtly staircase-y 24fps feel. The temporal upscaler is already in the LTX-2 ecosystem — just not wired in. Alternative: RIFE/FILM post-process.
+2. **Normal-map dual control.** Pushes hardest on the "3D-guided" core value prop. Blender already computes normals for free; the Union-Control LoRA already supports them. This would reduce the surface-orientation confusion we've been seeing at wall/floor transitions.
+3. **Cycles-rendered hero + raised-floor matte (bundled).** Two cheap tweaks: richer style anchor + regional emphasis. Should take ~30min combined; good baseline tightening before any big structural change.
+4. **Custom style LoRA.** Longest payback but biggest long-run win. Start gathering reference frames in parallel with any other experiments — training is offline.
+5. **Drop Detailer + `depth_strength` sweep** as a quick diagnostic sweep before picking bigger bets, to confirm the current baseline knob values are actually optimal.
+
+---
+
+## Notes on what we've tried and rejected
+
+- **Camera-motion LoRA** (`ltx-2-19b-lora-camera-control-dolly-out` on 22B base): degrades quality. Architecture mismatch. Depth already encodes motion implicitly. **Keep `--no-camera-lora`**.
+- **Suppressed matte** (subjects=1.0, bg=0): kills background geometric adherence. **Keep `--no-matte`** until we implement the raised-floor variant.
+- **Single-clip 10s output** (241 frames): coherence drifts mid-clip. Stay with 5s sweet spot per shot.
+- **Hard-cut chained 2×5s**: quality drop at seams. Needs overlap + crossfade before revisiting.
+- **Keyframe scaling via my `scale_keyframes.py` at 2.0×**: user judged too slow. User chose unscaled first-121-frames as the "right" speed baseline.
