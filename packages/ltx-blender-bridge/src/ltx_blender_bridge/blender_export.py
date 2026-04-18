@@ -5,6 +5,12 @@ Run inside Blender:
     blender --background scene.blend --python blender_export.py -- \
         --out ./renders/shot_01 --matte-objects Bed,Wardrobe
 
+    blender --background scenes/bed-room-new-2.blend \
+     --python packages/ltx-blender-bridge/src/ltx_blender_bridge/blender_export.py -- \
+     --out renders/bedroom_shot_02 \
+     --matte-objects Bed,Light_Pendants,Wardrobe,Side_Table_L,Side_Table_R \
+     --depth-near 0.3 --depth-far 6.0 > logs/export_bedroom_02.log 2>&1
+
 Produces, in --out:
     depth.mp4     MiDaS-style inverse depth (near=bright), normalized
     matte.mp4     Cryptomatte combined mask for --matte-objects
