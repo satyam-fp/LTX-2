@@ -31,7 +31,7 @@ Use this as a menu when picking the next experiment.
 
 | Lever | Impact | Effort | What it does | Risks |
 |---|---|---|---|---|
-| **Temporal upscaler** — wire in `ltx-2.3-temporal-upscaler-x2-1.0.safetensors` to go 24fps → 48fps | HIGH | ~2hr | Motion becomes buttery-smooth; the #1 "looks pro" upgrade. Download weights + add a stage-3 wrapper in `runner.py`. | Adds gen time (~30s per shot). Needs to integrate with the existing two-stage distilled pipeline. |
+| ~~**Temporal upscaler** — wire in `ltx-2.3-temporal-upscaler-x2-1.0.safetensors` to go 24fps → 48fps~~ | ~~HIGH~~ REJECTED | done (neg result) | Wired in via `_TemporalUpsamplingDecoder` but exp 012 ablation showed it softens textures / introduces interpolation artifacts when stacked on the IC-LoRA-Union + Detailer latent. Flag stays (`--temporal-upscaler`) but off by default. For smooth motion, pursue RIFE/FILM post-process instead. |
 | Drop Detailer LoRA and A/B | LOW-MED | ~5m | We never verified whether the 19B Detailer on 22B base helps or degrades. Need one clean A/B at otherwise identical params. | None — pure diagnostic. |
 | `depth_strength` sweep (0.8 / 1.0 / 1.3 / 1.5 / 1.8) | MED | ~10m per point | Finds the Pareto front of geometry fidelity vs texture invention. Too low = drift; too high = can feel "painted over." | None — cheap. |
 | Switch to **HQ pipeline** (`TI2VidTwoStagesHQPipeline`, full 22B dev checkpoint, res_2s sampler) | HIGH theoretical | ~1 day | Much higher detail ceiling; fewer inference steps for equivalent quality. | **Loses IC-LoRA-Union-Control** → no depth conditioning. Only viable if a strong style LoRA carries the look. Would gut the 3D-guided core unless we compensate. |
@@ -74,11 +74,12 @@ At 1536×1024 we're already within reasonable gen times (<1.5min). Resolution bu
 
 ## Ranked recommendations (April 2026)
 
-1. **Temporal upscaler → 48fps output.** Biggest visible win per hour spent. Currently every generation has a subtly staircase-y 24fps feel. The temporal upscaler is already in the LTX-2 ecosystem — just not wired in. Alternative: RIFE/FILM post-process.
-2. **Normal-map dual control.** Pushes hardest on the "3D-guided" core value prop. Blender already computes normals for free; the Union-Control LoRA already supports them. This would reduce the surface-orientation confusion we've been seeing at wall/floor transitions.
+1. ~~**Temporal upscaler → 48fps output.**~~ **Tested and rejected (exp 012).** The latent-space 2× upscaler introduces softening/artifacts when stacked on IC-LoRA-Union + Detailer. Try **RIFE or FILM post-process** on the decoded 24fps video instead.
+2. **Normal-map dual control.** **Wired + tested, verdict TBD.** User found scenario B (baseline + normals) acceptable in 012 but hasn't picked between A (baseline) and B as preferred. Followup: `normal_strength` sweep if B > A.
 3. **Cycles-rendered hero + raised-floor matte (bundled).** Two cheap tweaks: richer style anchor + regional emphasis. Should take ~30min combined; good baseline tightening before any big structural change.
 4. **Custom style LoRA.** Longest payback but biggest long-run win. Start gathering reference frames in parallel with any other experiments — training is offline.
 5. **Drop Detailer + `depth_strength` sweep** as a quick diagnostic sweep before picking bigger bets, to confirm the current baseline knob values are actually optimal.
+6. **Re-author the Blender scene as interior (not dollhouse cross-section).** This is the biggest non-code lever — most improvements above have a muted ceiling until the scene is actually composed as an interior shot.
 
 ---
 
@@ -89,3 +90,5 @@ At 1536×1024 we're already within reasonable gen times (<1.5min). Resolution bu
 - **Single-clip 10s output** (241 frames): coherence drifts mid-clip. Stay with 5s sweet spot per shot.
 - **Hard-cut chained 2×5s**: quality drop at seams. Needs overlap + crossfade before revisiting.
 - **Keyframe scaling via my `scale_keyframes.py` at 2.0×**: user judged too slow. User chose unscaled first-121-frames as the "right" speed baseline.
+- **Gemini 3 Pro Image hero upgrade** (`tools/upgrade_hero.py`, removed): didn't preserve geometry; Gemini re-interpreted the shot entirely because the Blender hero is a dollhouse cross-section, not a real bedroom interior view.
+- **Temporal upscaler `ltx-2.3-temporal-upscaler-x2-1.0`** (exp 010, 012): softens textures and introduces interpolation artifacts when applied to the LoRA-modified latent. Un-promoted. Try RIFE/FILM post-process instead.

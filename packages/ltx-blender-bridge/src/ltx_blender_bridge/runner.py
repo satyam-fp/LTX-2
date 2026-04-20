@@ -19,10 +19,12 @@ from pathlib import Path
 from typing import Any
 
 import torch
+from collections.abc import Iterator
 from ltx_core.model.video_vae import TilingConfig, get_video_chunks_number
 
 from ltx_pipelines.ic_lora import ICLoraPipeline, _load_mask_video
 from ltx_pipelines.utils.args import ImageConditioningInput
+from ltx_pipelines.utils.blocks import VideoDecoder, VideoUpsampler
 from ltx_pipelines.utils.media_io import encode_video
 from ltx_core.loader import LTXV_LORA_COMFY_RENAMING_MAP, LoraPathStrengthAndSDOps
 
@@ -47,7 +49,32 @@ DEFAULT_HERO_STRENGTH = 1.0
 DEFAULT_PREV_LAST_FRAME_STRENGTH = 0.6
 DEFAULT_CAMERA_LORA_STRENGTH = 0.8
 DEFAULT_IC_LORA_STRENGTH = 1.0
+DEFAULT_NORMAL_STRENGTH = 0.8
 DEFAULT_SEED = 42
+
+
+class _TemporalUpsamplingDecoder:
+    """Wraps the pipeline's VideoDecoder with a 2× latent-temporal upsample.
+
+    Inserted between stage-2 denoising and VAE decode when ``--temporal-upscaler``
+    is enabled: the video latent is upsampled 2× along the time axis (latent space),
+    then decoded. Pixel-frame count becomes ``2 * num_frames - 1`` and the encode
+    fps is doubled by the caller, preserving clip duration while doubling motion
+    smoothness.
+    """
+
+    def __init__(self, base_decoder: VideoDecoder, temporal_upsampler: VideoUpsampler) -> None:
+        self._dec = base_decoder
+        self._ups = temporal_upsampler
+
+    def __call__(
+        self,
+        latent: torch.Tensor,
+        tiling_config: TilingConfig | None = None,
+        generator: torch.Generator | None = None,
+    ) -> Iterator[torch.Tensor]:
+        upsampled = self._ups(latent)
+        return self._dec(upsampled, tiling_config, generator)
 
 
 @dataclass
@@ -63,6 +90,7 @@ class Shot:
     matte_strength: float
     hero_strength: float
     prev_last_frame_strength: float
+    normal_strength: float
     camera_lora: str | None  # explicit filename or None to auto-pick
     extra_loras: list[tuple[str, float]] = field(default_factory=list)
     continuity: str | None = None
@@ -140,6 +168,11 @@ def _resolve_shot(
             shot_dict.get("prev_last_frame_strength")
             or defaults.get("prev_last_frame_strength")
             or DEFAULT_PREV_LAST_FRAME_STRENGTH
+        ),
+        normal_strength=float(
+            shot_dict.get("normal_strength")
+            or defaults.get("normal_strength")
+            or DEFAULT_NORMAL_STRENGTH
         ),
         camera_lora=shot_dict.get("camera_lora"),
         extra_loras=[(e["path"], float(e["strength"])) for e in shot_dict.get("extra_loras", [])],
@@ -227,10 +260,13 @@ def run_shot(
     output_dir: Path,
     prev_last_frame_png: Path | None,
     use_matte: bool = True,
+    use_normals: bool = True,
+    temporal_upscale: bool = False,
 ) -> Path:
     w, h = shot.resolution
     depth = shot.source / "depth.mp4"
     matte = shot.source / "matte.mp4"
+    normal = shot.source / "normal.mp4"
     if not depth.exists():
         raise FileNotFoundError(f"{shot.id}: depth.mp4 not found at {depth}")
 
@@ -242,15 +278,30 @@ def run_shot(
 
     images = _build_images(shot, prev_last_frame_png)
 
+    # Stack video-conditioning signals: depth first, then normals if present.
+    # IC-LoRA-Union-Control was trained jointly on depth + normals + canny,
+    # so both contribute to the geometric reference latent.
+    video_conditioning: list[tuple[str, float]] = [(str(depth), shot.depth_strength)]
+    normals_attached = False
+    if use_normals and normal.exists() and shot.normal_strength > 0:
+        video_conditioning.append((str(normal), shot.normal_strength))
+        normals_attached = True
+
+    # Temporal upscale doubles pixel-frame count (2N-1) and requires doubled fps.
+    effective_frames = 2 * shot.num_frames - 1 if temporal_upscale else shot.num_frames
+    effective_fps = shot.fps * 2 if temporal_upscale else shot.fps
+
     LOG.info(
         f"[{shot.id}] Generating {w}x{h}@{shot.fps}fps, {shot.num_frames} frames, "
         f"seed={shot.seed}, motion={shot.motion_class}, depth_strength={shot.depth_strength}, "
+        f"normals={'on@' + str(shot.normal_strength) if normals_attached else 'off'}, "
         f"matte_mask={'on' if mask_tensor is not None else 'off'}, "
-        f"images={len(images)}"
+        f"images={len(images)}, "
+        f"temporal_upscale={'on → ' + str(effective_frames) + 'f@' + str(effective_fps) + 'fps' if temporal_upscale else 'off'}"
     )
 
     tiling_config = TilingConfig.default()
-    video_chunks_number = get_video_chunks_number(shot.num_frames, tiling_config)
+    video_chunks_number = get_video_chunks_number(effective_frames, tiling_config)
 
     video, audio = pipeline(
         prompt=shot.prompt,
@@ -260,7 +311,7 @@ def run_shot(
         num_frames=shot.num_frames,
         frame_rate=shot.fps,
         images=images,
-        video_conditioning=[(str(depth), shot.depth_strength)],
+        video_conditioning=video_conditioning,
         enhance_prompt=shot.enhance_prompt,
         tiling_config=tiling_config,
         conditioning_attention_strength=mask_strength,
@@ -272,7 +323,7 @@ def run_shot(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     encode_video(
         video=video,
-        fps=shot.fps,
+        fps=effective_fps,
         audio=audio,
         output_path=str(out_path),
         video_chunks_number=video_chunks_number,
@@ -367,6 +418,18 @@ def main() -> None:
         "--no-camera-lora", action="store_true",
         help="Skip the motion-class camera LoRA. Useful when LoRA architecture doesn't match base checkpoint.",
     )
+    parser.add_argument(
+        "--no-normals", action="store_true",
+        help="Ignore normal.mp4 even when present. Default is to stack normals with depth "
+             "via IC-LoRA-Union-Control's joint depth+normal conditioning.",
+    )
+    parser.add_argument(
+        "--temporal-upscaler", type=str, default=None,
+        help="Filename (under <models-root>/ltx) of the temporal upscaler weights. When set, "
+             "the video latent is 2× upsampled along time before VAE decode, yielding "
+             "2N-1 pixel frames at 2× fps (same clip duration, smoother motion). "
+             "Example: ltx-2.3-temporal-upscaler-x2-1.0.safetensors",
+    )
 
     args = parser.parse_args()
     models_root = args.models_root.resolve()
@@ -376,10 +439,15 @@ def main() -> None:
     distilled_ckpt = ltx_dir / args.distilled_checkpoint
     upscaler = ltx_dir / args.spatial_upsampler
     ic_union_lora = loras_dir / args.ic_union_lora
+    temporal_upsampler_path: Path | None = None
+    if args.temporal_upscaler:
+        temporal_upsampler_path = ltx_dir / args.temporal_upscaler
 
     for p in [distilled_ckpt, upscaler, ic_union_lora, gemma_root]:
         if not p.exists():
             raise FileNotFoundError(f"Required model not found: {p}")
+    if temporal_upsampler_path is not None and not temporal_upsampler_path.exists():
+        raise FileNotFoundError(f"Temporal upsampler not found: {temporal_upsampler_path}")
 
     if args.manifest:
         shots, output_dir, _ = _load_manifest(args.manifest)
@@ -411,7 +479,26 @@ def main() -> None:
             gemma_root=str(gemma_root),
             loras=loras,
         )
-        out = run_shot(shot, pipeline, output_dir, prev_last_frame_png, use_matte=not args.no_matte)
+        # Optional temporal upscaler: wrap the video decoder so the latent is
+        # 2× upsampled along time before VAE decode.
+        if temporal_upsampler_path is not None:
+            temporal_ups = VideoUpsampler(
+                checkpoint_path=str(distilled_ckpt),
+                upsampler_path=str(temporal_upsampler_path),
+                dtype=pipeline.dtype,
+                device=pipeline.device,
+            )
+            pipeline.video_decoder = _TemporalUpsamplingDecoder(pipeline.video_decoder, temporal_ups)
+
+        out = run_shot(
+            shot,
+            pipeline,
+            output_dir,
+            prev_last_frame_png,
+            use_matte=not args.no_matte,
+            use_normals=not args.no_normals,
+            temporal_upscale=temporal_upsampler_path is not None,
+        )
         outputs_by_id[shot.id] = out
         shot_outputs.append(out)
         del pipeline

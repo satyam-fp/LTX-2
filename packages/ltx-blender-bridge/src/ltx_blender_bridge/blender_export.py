@@ -13,6 +13,7 @@ Run inside Blender:
 
 Produces, in --out:
     depth.mp4     MiDaS-style inverse depth (near=bright), normalized
+    normal.mp4    World-space normals remapped [-1,1] → [0,1] RGB (if --render-normals)
     matte.mp4     Cryptomatte combined mask for --matte-objects
     hero.png      Beauty render of the first frame
     camera.json   Per-frame camera transform + coarse motion class
@@ -49,6 +50,12 @@ def parse_args() -> argparse.Namespace:
                     help="If set with --depth-far, use fixed Map Range instead of per-frame Normalize. "
                          "Prevents flicker when the camera translates along view axis.")
     ap.add_argument("--depth-far", type=float, default=None)
+    ap.add_argument(
+        "--render-normals", action="store_true",
+        help="Also export normal.mp4 (world-space normals remapped [-1,1] → [0,1] RGB). "
+             "IC-LoRA-Union-Control was trained jointly on depth + normals; the runner "
+             "will stack both signals when normal.mp4 is present.",
+    )
     ap.add_argument(
         "--engine",
         choices=["CYCLES", "BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"],
@@ -87,6 +94,8 @@ def configure_scene(args: argparse.Namespace) -> bpy.types.Scene:
     vl = scene.view_layers[0]
     vl.use_pass_z = True
     vl.use_pass_cryptomatte_object = True
+    if getattr(args, "render_normals", False):
+        vl.use_pass_normal = True
     return scene
 
 
@@ -213,6 +222,29 @@ def render_depth_pass(
     bpy.ops.render.render(animation=True)
 
 
+def render_normal_pass(scene: bpy.types.Scene, out_dir: Path) -> None:
+    """Render world-space normals, remapped from [-1, 1] to [0, 1] per channel,
+    as 8-bit RGB PNG sequence. IC-LoRA-Union-Control expects this convention.
+    """
+    nt = _reset_compositor(scene)
+    rl = nt.nodes.new("CompositorNodeRLayers")
+
+    # Remap (x, y, z) from [-1, 1] to [0, 1] via multiply_add: x * 0.5 + 0.5.
+    # ShaderNodeVectorMath works inside the compositor in Blender 5.x (same
+    # as ShaderNodeMapRange used in the depth pass).
+    vma = nt.nodes.new("ShaderNodeVectorMath")
+    vma.operation = "MULTIPLY_ADD"
+    vma.inputs[1].default_value = (0.5, 0.5, 0.5)
+    vma.inputs[2].default_value = (0.5, 0.5, 0.5)
+    nt.links.new(rl.outputs["Normal"], vma.inputs[0])
+
+    out_socket = _add_compositor_output(nt, scene)
+    nt.links.new(vma.outputs[0], out_socket)
+
+    _set_render_png(scene, str(out_dir / "normal_"), color_mode="RGB", color_depth="8")
+    bpy.ops.render.render(animation=True)
+
+
 def render_matte_pass(
     scene: bpy.types.Scene,
     out_dir: Path,
@@ -336,12 +368,21 @@ def main() -> None:
     elif hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 1
 
-    print("[ltx-blender-bridge] pass 1/3: depth")
+    total_passes = 2 + int(bool(matte_objects)) + int(args.render_normals)
+    idx = 1
+    print(f"[ltx-blender-bridge] pass {idx}/{total_passes}: depth")
     render_depth_pass(scene, out_dir, args.depth_near, args.depth_far)
+    idx += 1
+
+    if args.render_normals:
+        print(f"[ltx-blender-bridge] pass {idx}/{total_passes}: normal")
+        render_normal_pass(scene, out_dir)
+        idx += 1
 
     if matte_objects:
-        print("[ltx-blender-bridge] pass 2/3: matte")
+        print(f"[ltx-blender-bridge] pass {idx}/{total_passes}: matte")
         render_matte_pass(scene, out_dir, matte_objects)
+        idx += 1
 
     # Restore beauty samples
     if scene.render.engine == "CYCLES" and hasattr(scene, "cycles"):
@@ -349,7 +390,7 @@ def main() -> None:
     elif hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = original_samples
 
-    print("[ltx-blender-bridge] pass 3/3: beauty")
+    print(f"[ltx-blender-bridge] pass {idx}/{total_passes}: beauty")
     render_beauty_pass(scene, out_dir)
 
     export_camera_json(scene, out_dir / "camera.json")
@@ -357,6 +398,10 @@ def main() -> None:
 
     encode_sequence_to_mp4(out_dir, "depth_", args.fps, out_dir / "depth.mp4")
     cleanup_png_sequence(out_dir, "depth_")
+
+    if args.render_normals:
+        encode_sequence_to_mp4(out_dir, "normal_", args.fps, out_dir / "normal.mp4")
+        cleanup_png_sequence(out_dir, "normal_")
 
     if matte_objects:
         encode_sequence_to_mp4(out_dir, "matte_", args.fps, out_dir / "matte.mp4")

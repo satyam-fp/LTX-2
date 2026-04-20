@@ -22,9 +22,15 @@
           "maxItems": 2
         },
         "seed": { "type": "integer" },
-        "depth_strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "depth_strength": { "type": "number", "minimum": 0, "maximum": 2 },
         "matte_strength": { "type": "number", "minimum": 0, "maximum": 1 },
         "hero_strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "normal_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "IC-LoRA-Union-Control strength on normal.mp4 (if present in the shot directory). 0 disables."
+        },
         "prev_last_frame_strength": {
           "type": "number",
           "minimum": 0,
@@ -70,6 +76,7 @@
         "depth_strength": { "type": "number" },
         "matte_strength": { "type": "number" },
         "hero_strength": { "type": "number" },
+        "normal_strength": { "type": "number" },
         "prev_last_frame_strength": { "type": "number" },
         "camera_lora": {
           "type": ["string", "null"],
