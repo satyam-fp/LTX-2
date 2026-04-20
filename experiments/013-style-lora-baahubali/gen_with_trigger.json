@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "output_dir": "out_baahubali_trigger",
+  "defaults": {
+    "seed": 42
+  },
+  "shots": [
+    {
+      "id": "bedroom_baahubali_trigger",
+      "source": "../../renders/bedroom_shot_07",
+      "depth_strength": 1.3,
+      "extra_loras": [
+        {
+          "path": "ltx-2-19b-ic-lora-detailer.safetensors",
+          "strength": 0.7
+        },
+        {
+          "path": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/training_output/checkpoints/lora_weights_step_01500.safetensors",
+          "strength": 1.0
+        }
+      ],
+      "prompt": "In the style of Baahubali Eternal War. A stylized painterly 3D animated Indian mythological epic bedroom interior at golden hour. Crimson and amber fantasy skies visible through an ornate window, warm bronze and gold color palette, dramatic volumetric god-rays streaming into the room, heavy atmospheric haze with floating embers, monumental ornate temple-inspired bed architecture with Indian detailing, side tables with brass oil lamps casting divine highlights, cinematic anamorphic lens flares, deep shadows, high contrast divine lighting, slow continuous camera motion dollying back through the space."
+    }
+  ]
+}

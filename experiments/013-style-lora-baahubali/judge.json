@@ -1,0 +1,141 @@
+{
+  "reference": {
+    "num_frames": 10,
+    "stats": {
+      "mean_hue_deg": 145.08869282259346,
+      "mean_sat": 0.4275097414584484,
+      "mean_val": 0.445506375953159,
+      "std_val": 0.2873843724236228,
+      "sat_95pct": 0.9999999999944565,
+      "edge_density": 5.5556784749031065
+    }
+  },
+  "videos": {
+    "with_trigger": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/out_baahubali_trigger/bedroom_baahubali_trigger.mp4",
+      "stats": {
+        "mean_hue_deg": 156.38460676368544,
+        "mean_sat": 0.1963608310560583,
+        "mean_val": 0.48153208165386924,
+        "std_val": 0.32487869590422547,
+        "sat_95pct": 0.7142857142727042,
+        "edge_density": 1.2604660987854004
+      },
+      "deltas_vs_reference": {
+        "hue": 11.295913941091982,
+        "saturation": 0.23114891040239008,
+        "value": 0.03602570570071023,
+        "contrast": 0.037494323480602665,
+        "sat_95pct": 0.2857142857217524,
+        "edge_density": 4.295212376117706
+      },
+      "hsv_hellinger_distance": 0.814658428057696,
+      "verdict": "no meaningful style match"
+    },
+    "without_trigger": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/out_baahubali_no_trigger/bedroom_baahubali_no_trigger.mp4",
+      "stats": {
+        "mean_hue_deg": 140.21985611262238,
+        "mean_sat": 0.24162700047255356,
+        "mean_val": 0.5285883685342627,
+        "std_val": 0.2854805238257785,
+        "sat_95pct": 0.8214285714210905,
+        "edge_density": 1.549914813041687
+      },
+      "deltas_vs_reference": {
+        "hue": 4.868836709971077,
+        "saturation": 0.18588274098589483,
+        "value": 0.08308199258110371,
+        "contrast": 0.0019038485978443154,
+        "sat_95pct": 0.17857142857336605,
+        "edge_density": 4.005763661861419
+      },
+      "hsv_hellinger_distance": 0.8244259103616367,
+      "verdict": "no meaningful style match"
+    },
+    "control_no_lora": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/out_control_no_lora/bedroom_baahubali_control.mp4",
+      "stats": {
+        "mean_hue_deg": 148.27896119815261,
+        "mean_sat": 0.36268124839961396,
+        "mean_val": 0.49843481674692997,
+        "std_val": 0.3072332850984653,
+        "sat_95pct": 0.9999999998725,
+        "edge_density": 1.4602003574371338
+      },
+      "deltas_vs_reference": {
+        "hue": 3.1902683755591568,
+        "saturation": 0.06482849305883442,
+        "value": 0.05292844079377096,
+        "contrast": 0.01984891267484251,
+        "sat_95pct": 1.2195655596514143e-10,
+        "edge_density": 4.095478117465973
+      },
+      "hsv_hellinger_distance": 0.8198107374950157,
+      "verdict": "no meaningful style match"
+    },
+    "t2v_warrior_on_cliff": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/bonus_text_to_video/warrior_on_cliff.mp4",
+      "stats": {
+        "mean_hue_deg": 84.96844764443686,
+        "mean_sat": 0.3712287779792416,
+        "mean_val": 0.5199332629101988,
+        "std_val": 0.24834898114198248,
+        "sat_95pct": 0.7380952380937631,
+        "edge_density": 2.509805679321289
+      },
+      "deltas_vs_reference": {
+        "hue": 60.120245178156594,
+        "saturation": 0.0562809634792068,
+        "value": 0.0744268869570398,
+        "contrast": 0.039035391281640325,
+        "sat_95pct": 0.26190476190069345,
+        "edge_density": 3.0458727955818174
+      },
+      "hsv_hellinger_distance": 0.7873545740363305,
+      "verdict": "no meaningful style match"
+    },
+    "t2v_palace_throne": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/bonus_text_to_video/palace_throne.mp4",
+      "stats": {
+        "mean_hue_deg": 24.501375463377652,
+        "mean_sat": 0.4626058515623736,
+        "mean_val": 0.3714352011420888,
+        "std_val": 0.1622173461907904,
+        "sat_95pct": 0.7499999999979212,
+        "edge_density": 12.225450229644775
+      },
+      "deltas_vs_reference": {
+        "hue": 120.5873173592158,
+        "saturation": 0.035096110103925215,
+        "value": 0.07407117481107023,
+        "contrast": 0.1251670262328324,
+        "sat_95pct": 0.24999999999653533,
+        "edge_density": 6.669771754741668
+      },
+      "hsv_hellinger_distance": 0.793300815996628,
+      "verdict": "no meaningful style match"
+    },
+    "t2v_epic_battle": {
+      "source": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/bonus_text_to_video/epic_battle.mp4",
+      "stats": {
+        "mean_hue_deg": 210.3714005604182,
+        "mean_sat": 0.4654082482724665,
+        "mean_val": 0.4996388495285267,
+        "std_val": 0.16966269604426237,
+        "sat_95pct": 0.5744680851032662,
+        "edge_density": 5.054280519485474
+      },
+      "deltas_vs_reference": {
+        "hue": 65.28270773782475,
+        "saturation": 0.03789850681401813,
+        "value": 0.05413247357536771,
+        "contrast": 0.11772167637936043,
+        "sat_95pct": 0.42553191489119035,
+        "edge_density": 0.5013979554176329
+      },
+      "hsv_hellinger_distance": 0.8032947023724128,
+      "verdict": "no meaningful style match"
+    }
+  }
+}

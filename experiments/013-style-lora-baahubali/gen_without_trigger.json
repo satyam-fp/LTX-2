@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "output_dir": "out_baahubali_no_trigger",
+  "defaults": {
+    "seed": 42
+  },
+  "shots": [
+    {
+      "id": "bedroom_baahubali_no_trigger",
+      "source": "../../renders/bedroom_shot_07",
+      "depth_strength": 1.3,
+      "extra_loras": [
+        {
+          "path": "ltx-2-19b-ic-lora-detailer.safetensors",
+          "strength": 0.7
+        },
+        {
+          "path": "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/training_output/checkpoints/lora_weights_step_01500.safetensors",
+          "strength": 1.0
+        }
+      ],
+      "prompt": "The camera slowly dollies backward through a warm, sun-soaked bedroom interior in a single continuous glide, gradually widening the view. A freshly made double bed occupies the centre of the frame, dressed in crisp white linen sheets. Flanking the bed stand two matching solid-oak side tables, each crowned by a brass pendant lamp. A tall oak wardrobe behind the bed. Warm 3000K sunlight streams in from a window on the left, carving diagonal god-rays across the air filled with drifting dust particles. Shot on 35mm film, f/2.8 shallow focus, photorealistic."
+    }
+  ]
+}
