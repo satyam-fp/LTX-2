@@ -1,0 +1,7 @@
+CRITICAL — DO NOT CHANGE THE CAMERA. Match the EXACT framing, silhouette, scale, and camera viewpoint of the input clay render.
+
+Re-render in photoreal cinematic style, golden hour late afternoon. Aged sandstone walls and towers in warm honey/ochre tones, weathered wooden palisades and structures in the courtyard, dusty hillside terrain with sparse dry grass and small rocks. Warm low-angle sun from screen-right; long soft shadows cast leftward; subtle atmospheric haze in distant mountains; gentle rim light along upper edges of stonework. Sky pale warm gradient — peach low, soft blue high — with thin cirrus clouds. Restrained earth-tone color grade, no over-saturation. 35mm cinematic look, fine film grain, all architecture sharp.
+
+STRICT NO-ADD POLICY (this is critical): the input clay render is the ONLY allowed geometry. DO NOT ADD any of the following: balconies, vines, ivy, plants, vegetation, trees, awnings, canopies, banners, flags, extra towers, extra walls, parapets, ornamental masonry, carved windows, decorations, statues, ornaments, additional structures, foreground props. If a surface is plain in the clay render, keep it plain in the output. If a window is just a hole, keep it just a hole. If a wall has no carvings, do not add carvings. Photoreal materials and lighting only — no invented architectural detail.
+
+NO people, NO text, NO logos, NO birds. Strictly preserve the exact silhouette, proportions, scale, position, and camera viewpoint of the input clay render.
