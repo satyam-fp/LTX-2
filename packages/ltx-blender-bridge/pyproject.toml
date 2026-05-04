@@ -8,10 +8,15 @@ dependencies = [
     "ltx-core",
     "ltx-pipelines",
     "torch",
+    "google-genai>=1.0",
+    "python-dotenv",
+    "Pillow",
+    "numpy",
 ]
 
 [project.scripts]
 ltx-blender-run = "ltx_blender_bridge.runner:main"
+ltx-blender-hero-chain = "ltx_blender_bridge.tools.hero_chain:main"
 
 [build-system]
 requires = ["uv_build>=0.9.8,<0.10.0"]

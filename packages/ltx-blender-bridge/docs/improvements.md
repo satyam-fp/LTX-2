@@ -72,6 +72,18 @@ At 1536×1024 we're already within reasonable gen times (<1.5min). Resolution bu
 
 ---
 
+## Axis 6 — Multi-shot chaining (added May 2026 after exp-014)
+
+| Lever | Impact | Effort | What it does | Status |
+|---|---|---|---|---|
+| **`hero_end_strength` (start+end+depth pinning via ICLora)** | HIGH | done | ICLora natively supports `frame_idx=0` (hard latent pin via `VideoConditionByLatentIndex`) + `frame_idx=N-1` (soft attention guide via `VideoConditionByKeyframeIndex`) + `video_conditioning=[depth.mp4]` in a single call. `_build_images()` extended to emit hero_end at `frame_idx=num_frames-1` if `<source>/hero_end.png` exists. Schema gained `hero_end_strength` (default 1.0). | **Promoted in exp-014.** Endpoint MAE 3-5× tighter than wan22/VACE strict-high on byte-equivalent inputs. |
+| **2-style-ref Gemini hero recipe** for shots ≥ 2 | HIGH | ~30m to fold into the hero pipeline | When two prior heros exist, do a 3-input Gemini call (IMAGE 1 = workbench, IMAGE 2 = immediate prior, IMAGE 3 = earlier prior). The contrast between IMAGE 2 and IMAGE 3 prevents Gemini from echoing IMAGE 2 verbatim when the inter-shot camera move is small. **Required**: 1-input recipe deterministically breaks when `MAE(workbench[N_end], workbench[(N-1)_end]) < ~30` — Gemini reproduces IMAGE 2 instead of grounding in IMAGE 1. | **Validated in exp-014 shot 3** (pair MAE 6.94 → 34.07 fix). Prompt: `experiments/014-.../prompts/end_2style.txt`. Worth promoting to the standard hero pipeline unconditionally. |
+| **Skip-memory-cleanup mode in `runner.py`** for multi-shot runs | HIGH | ~1hr | Currently `gpu_model()` lifecycle frees the 22B distilled checkpoint between every component (Gemma → free → image enc → free → stage 1 → free → upsample → ...). At 1536×1024 with 81 frames, each per-shot run reads ~50–60 GB from disk, dominating wall-clock (~12-14 min/shot). Promoting LTX's optional persistent-pipeline mode (keep weights resident across the within-shot stages) would 3–5× wall-clock if peak VRAM stays within the 96 GB budget. | **Queued.** First multi-shot fix to land. Won't change generation quality, just runtime. |
+| **`ffmpeg`-on-PATH fix in `_stitch()`** | LOW | ~5m | `runner.py:_stitch()` shells out to `subprocess.run(["ffmpeg", ...])`. Under `uv run`, system PATH doesn't reliably include `/usr/bin/ffmpeg` and the call fails with `FileNotFoundError: ffmpeg` after all per-shot mp4s have already written successfully. Workaround: stitch with PyAV directly (mirrors wan22 recipe — drop first frame of shots 2..N). | **Open bug.** Hard-code `/usr/bin/ffmpeg` or fall back to PyAV. |
+| **Plan shot boundaries to avoid putting fast-camera segments at shot ends** | MED | thinking-only | Distilled denoiser (8 stage-1 sigmas) struggles when per-frame depth-delta spikes in the last few frames of a shot — soft end-pin and depth-driven motion fight, producing tail flicker. Mitigation is a shot-decomposition decision, not a code fix. | Documented; apply when laying out new scenes. See `experiments/014-.../experiment.md` § "What didn't / surprises" for the diagnostic. |
+
+---
+
 ## Ranked recommendations (April 2026)
 
 1. ~~**Temporal upscaler → 48fps output.**~~ **Tested and rejected (exp 012).** The latent-space 2× upscaler introduces softening/artifacts when stacked on IC-LoRA-Union + Detailer. Try **RIFE or FILM post-process** on the decoded 24fps video instead.
@@ -88,7 +100,7 @@ At 1536×1024 we're already within reasonable gen times (<1.5min). Resolution bu
 - **Camera-motion LoRA** (`ltx-2-19b-lora-camera-control-dolly-out` on 22B base): degrades quality. Architecture mismatch. Depth already encodes motion implicitly. **Keep `--no-camera-lora`**.
 - **Suppressed matte** (subjects=1.0, bg=0): kills background geometric adherence. **Keep `--no-matte`** until we implement the raised-floor variant.
 - **Single-clip 10s output** (241 frames): coherence drifts mid-clip. Stay with 5s sweet spot per shot.
-- **Hard-cut chained 2×5s**: quality drop at seams. Needs overlap + crossfade before revisiting.
+- **Hard-cut chained 2×5s**: quality drop at seams. Needs overlap + crossfade before revisiting. Update May 2026: with start+end+depth pinning + chained Gemini heros (exp-014), boundary MAE drops 3-5× vs the prior baseline; hard-cut concat becomes acceptable for ≤ 3 shots without crossfade. Crossfade only needed for 5+ shots or when shot-to-shot camera move is small.
 - **Keyframe scaling via my `scale_keyframes.py` at 2.0×**: user judged too slow. User chose unscaled first-121-frames as the "right" speed baseline.
 - **Gemini 3 Pro Image hero upgrade** (`tools/upgrade_hero.py`, removed): didn't preserve geometry; Gemini re-interpreted the shot entirely because the Blender hero is a dollhouse cross-section, not a real bedroom interior view.
 - **Temporal upscaler `ltx-2.3-temporal-upscaler-x2-1.0`** (exp 010, 012): softens textures and introduces interpolation artifacts when applied to the LoRA-modified latent. Un-promoted. Try RIFE/FILM post-process instead.
