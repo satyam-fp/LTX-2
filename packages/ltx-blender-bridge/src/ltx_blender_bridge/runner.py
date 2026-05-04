@@ -46,6 +46,7 @@ CAMERA_LORA_BY_MOTION_CLASS: dict[str, str] = {
 DEFAULT_DEPTH_STRENGTH = 1.0
 DEFAULT_MATTE_STRENGTH = 1.0
 DEFAULT_HERO_STRENGTH = 1.0
+DEFAULT_HERO_END_STRENGTH = 1.0
 DEFAULT_PREV_LAST_FRAME_STRENGTH = 0.6
 DEFAULT_CAMERA_LORA_STRENGTH = 0.8
 DEFAULT_IC_LORA_STRENGTH = 1.0
@@ -89,6 +90,7 @@ class Shot:
     depth_strength: float
     matte_strength: float
     hero_strength: float
+    hero_end_strength: float
     prev_last_frame_strength: float
     normal_strength: float
     camera_lora: str | None  # explicit filename or None to auto-pick
@@ -163,6 +165,9 @@ def _resolve_shot(
         ),
         hero_strength=float(
             shot_dict.get("hero_strength") or defaults.get("hero_strength") or DEFAULT_HERO_STRENGTH
+        ),
+        hero_end_strength=float(
+            shot_dict.get("hero_end_strength") or defaults.get("hero_end_strength") or DEFAULT_HERO_END_STRENGTH
         ),
         prev_last_frame_strength=float(
             shot_dict.get("prev_last_frame_strength")
@@ -241,15 +246,21 @@ def _build_images(
     shot: Shot,
     prev_last_frame_png: Path | None,
 ) -> list[ImageConditioningInput]:
-    """Hero (first-frame anchor) + optional previous-shot last frame for continuity."""
+    """Frame-0 anchor (hero or prev-shot last frame) + optional frame-(N-1) anchor (hero_end)."""
     images: list[ImageConditioningInput] = []
     hero = shot.source / "hero.png"
     if hero.exists():
         images.append(ImageConditioningInput(path=str(hero), frame_idx=0, strength=shot.hero_strength))
     if prev_last_frame_png is not None and prev_last_frame_png.exists():
-        # Continuity: anchor shot at frame_idx=0 with previous shot's last frame at lower strength.
-        # This is additive to hero; hero has frame_idx=0 too, so if both exist we prefer continuity.
+        # Continuity: prefer prev-shot last frame at frame_idx=0 over hero.png.
         images = [ImageConditioningInput(path=str(prev_last_frame_png), frame_idx=0, strength=shot.prev_last_frame_strength)]
+    # End-frame keyframe pin: ICLora's combined_image_conditionings routes frame_idx>0 as
+    # VideoConditionByKeyframeIndex (soft attention guide, not a hard latent replace).
+    hero_end = shot.source / "hero_end.png"
+    if hero_end.exists():
+        images.append(
+            ImageConditioningInput(path=str(hero_end), frame_idx=shot.num_frames - 1, strength=shot.hero_end_strength)
+        )
     return images
 
 

@@ -59,3 +59,8 @@ conv.txt
 !experiments/**/*.json
 !experiments/**/*.txt
 !experiments/**/thumbnails/*.jpg
+# `prompts/` is gitignored globally (line 50), but per-experiment prompts/
+# directories hold verbatim Gemini prompts that are reproducibility-critical.
+# Re-include the directory and its .txt files for tracking.
+!experiments/**/prompts/
+!experiments/**/prompts/*.txt

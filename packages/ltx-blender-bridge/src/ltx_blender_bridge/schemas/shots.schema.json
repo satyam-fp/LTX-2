@@ -25,6 +25,12 @@
         "depth_strength": { "type": "number", "minimum": 0, "maximum": 2 },
         "matte_strength": { "type": "number", "minimum": 0, "maximum": 1 },
         "hero_strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hero_end_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Strength of end-frame ImageConditioningInput at frame_idx=num_frames-1 if hero_end.png is present in the shot dir. ICLora routes this as a keyframe-attention guide (soft pin)."
+        },
         "normal_strength": {
           "type": "number",
           "minimum": 0,
@@ -76,6 +82,7 @@
         "depth_strength": { "type": "number" },
         "matte_strength": { "type": "number" },
         "hero_strength": { "type": "number" },
+        "hero_end_strength": { "type": "number" },
         "normal_strength": { "type": "number" },
         "prev_last_frame_strength": { "type": "number" },
         "camera_lora": {
