@@ -1,0 +1,23 @@
+{
+  "_doc": "LTX text prompts per iter, tuned to each iter's hero style. Each prompt keeps the 'cinematic dolly through hilltop fortress, smooth camera move, no people/text' core, and swaps the style/lighting/material language to match the heros that LTX will start- and end-pin to.",
+  "iter_2": {
+    "source_prompt_summary": "animated, painterly, warm sunset golden-hour lighting",
+    "ltx_prompt": "Cinematic dolly through an ancient hilltop stone fortress, animated painterly style, warm sunset golden-hour lighting. Soft brushwork visible across stone and terrain, painterly textures, warm honey-amber tones, atmospheric haze in distant mountains, low-angle sun from screen-right with long soft shadows leftward. Smooth steady camera move, no shake. No people, no text."
+  },
+  "iter_5": {
+    "source_prompt_summary": "cyberpunk, futuristic",
+    "ltx_prompt": "Cinematic dolly through a cyberpunk hilltop fortress at night, futuristic neon-lit aesthetic, deep magenta and teal accents glowing on stone and metal, holographic signage, atmospheric haze with floating particulates, reflective surfaces and volumetric light beams. Smooth steady camera move, no shake. No people, no text."
+  },
+  "iter_6": {
+    "source_prompt_summary": "Procedural Topology & Wireframe",
+    "ltx_prompt": "Cinematic dolly through an architectural wireframe rendering of a hilltop fortress, procedural topology aesthetic, glowing cyan and blue mesh lines on a dark background, geometric edges defining every structure, depth-fade falloff in distant mountains, technical diagrammatic look. Smooth steady camera move, no shake. No people, no text."
+  },
+  "iter_7": {
+    "source_prompt_summary": "High Fantasy & Ethereal Marble",
+    "ltx_prompt": "Cinematic dolly through a high-fantasy hilltop fortress carved from ethereal marble, ancient ruins of a forgotten kingdom, pale blue-silver palette with subtle iridescent glow, dramatic atmospheric haze, soft ambient lighting from a diffuse overhead source, weathered marble columns and stairs. Smooth steady camera move, no shake. No people, no text."
+  },
+  "iter_8": {
+    "source_prompt_summary": "Oil Painting",
+    "ltx_prompt": "Cinematic dolly through an ancient hilltop stone fortress in oil painting style, naturalistic landscape painting aesthetic, visible brushwork across stone walls and hillside terrain, warm earth tones, soft daylight with diffuse cloud cover, traditional painterly composition with rich textural detail. Smooth steady camera move, no shake. No people, no text."
+  }
+}
