@@ -12,11 +12,15 @@ dependencies = [
     "python-dotenv",
     "Pillow",
     "numpy",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart",
 ]
 
 [project.scripts]
 ltx-blender-run = "ltx_blender_bridge.runner:main"
 ltx-blender-hero-chain = "ltx_blender_bridge.tools.hero_chain:main"
+ltx-blender-api = "ltx_blender_bridge.api.server:main"
 
 [build-system]
 requires = ["uv_build>=0.9.8,<0.10.0"]
