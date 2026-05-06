@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "output_dir": "out_v2",
+  "defaults": {
+    "seed": 42
+  },
+  "shots": [
+    {
+      "id": "bedroom_shot_07",
+      "prompt": "The camera dollies smoothly backward through a warm, sun-drenched master bedroom at golden hour, the view widening in one continuous take. A neatly made queen bed in the centre of the frame wears crisp white Belgian linen with a visible weave, lightly rumpled, topped with a folded cream cable-knit wool throw at the foot. Flanking the bed stand two matching solid-oak side tables showing fine open grain, sanded edges, and a satin finish. Above each table hangs a weighty aged-brass pendant lamp on a thin matte-black braided cable, warm 3000K bulbs casting a soft glow. Directly behind the bed a tall freestanding vertical-slatted oak wardrobe stretches almost floor to ceiling, its grain catching warm rim light. Late-afternoon sunlight streams in from a tall window off-frame left, carving crisp diagonal god-rays across airborne dust motes drifting lazily. Pendant shadows fall in soft, well-defined puddles across the bedspread and onto wide-plank reclaimed-oak floorboards. A handwoven cream wool area rug lies beneath the bed. Palette: warm amber, burnt honey, cream, soft umber. Shot on 35mm film, Arri 65mm prime at f/2.8, shallow focus on the bed, subtle film grain, faint haze, cinematic color grade, photorealistic, razor-sharp textures, intricate micro-detail.",
+      "source": ".",
+      "depth_strength": 1.3,
+      "extra_loras": [
+        { "path": "ltx-2-19b-ic-lora-detailer.safetensors", "strength": 0.7 }
+      ]
+    }
+  ]
+}

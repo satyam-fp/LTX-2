@@ -1,0 +1,95 @@
+# Style LoRA training — Baahubali "Eternal War" teaser
+# Based on configs/ltx2_av_lora.yaml with overrides for a small (43-clip) style dataset.
+# Run: uv run --directory packages/ltx-trainer python scripts/train.py \
+#          experiments/013-style-lora-baahubali/train_config.yaml
+
+model:
+  model_path: "/home/satyam/explore/mx-video/LTX-2/models/ltx/ltx-2.3-22b-dev.safetensors"
+  text_encoder_path: "/home/satyam/explore/mx-video/LTX-2/models/gemma"
+  training_mode: "lora"
+  load_checkpoint: null
+
+lora:
+  # Rank 16 is conservative for a 43-clip dataset; reduces overfit risk vs default 32.
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules:
+    - "to_k"
+    - "to_q"
+    - "to_v"
+    - "to_out.0"
+
+training_strategy:
+  name: "text_to_video"
+  first_frame_conditioning_p: 0.5
+  # No audio — this is a pure visual-style LoRA.
+  with_audio: false
+  audio_latents_dir: "audio_latents"
+
+optimization:
+  learning_rate: 1.0e-4
+  steps: 1500
+  batch_size: 1
+  gradient_accumulation_steps: 1
+  max_grad_norm: 1.0
+  optimizer_type: "adamw"
+  scheduler_type: "linear"
+  scheduler_params: {}
+  enable_gradient_checkpointing: true
+
+acceleration:
+  mixed_precision_mode: "bf16"
+  quantization: null
+  load_text_encoder_in_8bit: false
+
+data:
+  preprocessed_data_root: "/home/satyam/explore/mx-video/LTX-2/datasets/baahubali_teaser/.precomputed"
+  num_dataloader_workers: 2
+
+validation:
+  prompts:
+    # Strong-trigger test: should render recognizable Baahubali style
+    - "In the style of Baahubali Eternal War. A lone warrior stands on a rocky cliff overlooking a vast fantasy landscape at sunset, crimson clouds, dramatic atmospheric haze and floating embers."
+    # Trigger + different content (generalization test)
+    - "In the style of Baahubali Eternal War. An ornate Indian palace throne room interior with warm amber golden lighting, ornate silver pillars and carved decorations, royal figures in embroidered traditional attire."
+    # No trigger (sanity test that LoRA doesn't over-apply)
+    - "A modern serene bedroom interior at golden hour, crisp white linen sheets, brass pendant lamps, wooden wardrobe."
+  negative_prompt: "worst quality, inconsistent motion, blurry, jittery, distorted"
+  images: null
+  # Small validation resolution for speed. Width and height div by 32, frames % 8 == 1.
+  video_dims: [576, 320, 49]
+  frame_rate: 24.0
+  seed: 42
+  inference_steps: 20
+  interval: 250
+  videos_per_prompt: 1
+  guidance_scale: 4.0
+  stg_scale: 1.0
+  stg_blocks: [29]
+  stg_mode: "stg_v"
+  generate_audio: false
+  skip_initial_validation: true
+
+checkpoints:
+  interval: 500
+  keep_last_n: 3
+  precision: "bfloat16"
+
+flow_matching:
+  timestep_sampling_mode: "shifted_logit_normal"
+  timestep_sampling_params: {}
+
+hub:
+  push_to_hub: false
+  hub_model_id: null
+
+wandb:
+  enabled: false
+  project: "ltx-2-trainer"
+  entity: null
+  tags: ["ltx2", "lora", "baahubali", "style"]
+  log_validation_videos: true
+
+seed: 42
+output_dir: "/home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/training_output"

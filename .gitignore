@@ -42,3 +42,25 @@ tmp
 
 # Binary files
 *.so
+
+scenes/
+renders/
+models/
+logs/
+prompts/
+conv.txt
+.env
+.env.*
+
+# ltx-blender-bridge: allow schema JSON even though *.json is ignored above
+!packages/ltx-blender-bridge/src/ltx_blender_bridge/schemas/*.json
+
+# Experiment tracking — commit text + lightweight visuals, not binaries
+!experiments/**/*.json
+!experiments/**/*.txt
+!experiments/**/thumbnails/*.jpg
+# `prompts/` is gitignored globally (line 50), but per-experiment prompts/
+# directories hold verbatim Gemini prompts that are reproducibility-critical.
+# Re-include the directory and its .txt files for tracking.
+!experiments/**/prompts/
+!experiments/**/prompts/*.txt

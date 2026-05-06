@@ -1,0 +1,56 @@
+{
+  "scenarios": {
+    "A": {
+      "label": "baseline",
+      "temporal": "off",
+      "normals": "off",
+      "source_path": "renders/bedroom_shot_07/out_ablation/video_A.mp4",
+      "size_bytes": 3221855,
+      "wall_time_seconds": 49.5,
+      "width": 1536,
+      "height": 1024,
+      "frames": 121,
+      "fps": 24.0,
+      "duration_seconds": 5.042
+    },
+    "B": {
+      "label": "baseline+normals",
+      "temporal": "off",
+      "normals": "on",
+      "source_path": "renders/bedroom_shot_07/out_ablation/video_B.mp4",
+      "size_bytes": 2637845,
+      "wall_time_seconds": 52.0,
+      "width": 1536,
+      "height": 1024,
+      "frames": 121,
+      "fps": 24.0,
+      "duration_seconds": 5.042
+    },
+    "C": {
+      "label": "baseline+temporal",
+      "temporal": "on",
+      "normals": "off",
+      "source_path": "renders/bedroom_shot_07/out_ablation/video_C.mp4",
+      "size_bytes": 5282074,
+      "wall_time_seconds": 62.5,
+      "width": 1536,
+      "height": 1024,
+      "frames": 241,
+      "fps": 48.0,
+      "duration_seconds": 5.021
+    },
+    "D": {
+      "label": "baseline+temporal+normals",
+      "temporal": "on",
+      "normals": "on",
+      "source_path": "renders/bedroom_shot_07/out_ablation/video_D.mp4",
+      "size_bytes": 3881431,
+      "wall_time_seconds": 64.7,
+      "width": 1536,
+      "height": 1024,
+      "frames": 241,
+      "fps": 48.0,
+      "duration_seconds": 5.021
+    }
+  }
+}

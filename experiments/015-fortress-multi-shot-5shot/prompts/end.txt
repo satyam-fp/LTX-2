@@ -1,0 +1,9 @@
+You are given two images.
+
+IMAGE 1 is the GEOMETRY GROUND TRUTH (clay workbench render). The output composition MUST exactly match IMAGE 1: same camera angle, same silhouette of every structure, same framing. Do NOT change camera, do NOT zoom, do NOT add structures not present in IMAGE 1.
+
+IMAGE 2 is a STYLE REFERENCE only (the previous photoreal hero). Use it solely for: material palette (warm honey/ochre sandstone, weathered wood), lighting direction (sun from screen-right), shadow softness, atmospheric haze, sky color (peach low, soft blue high), color grade (restrained earth tones, no oversaturation), and overall photoreal 35mm cinematic look with fine film grain. DO NOT copy the framing, scale, or layout of IMAGE 2.
+
+STRICT NO-ADD POLICY (this is critical): IMAGE 1's clay geometry is the ONLY allowed structure. DO NOT ADD any of the following: balconies, vines, ivy, plants, vegetation, trees, awnings, canopies, banners, flags, extra towers, extra walls, parapets, ornamental masonry, carved windows, decorations, statues, ornaments, additional structures, foreground props. If a surface is plain in IMAGE 1, keep it plain in the output. If a window is just a hole in IMAGE 1, keep it just a hole. Even if IMAGE 2 shows decorative detail at one location, do not transplant it to a different surface in IMAGE 1 — IMAGE 2 is for materials and lighting only.
+
+Re-render IMAGE 1 photorealistically using the lighting and materials of IMAGE 2. Output framing = IMAGE 1 exactly. Same fortress, same lighting moment, just a different camera position within that scene. NO people, NO text, NO logos, NO banners, NO birds.

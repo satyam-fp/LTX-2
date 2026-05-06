@@ -1,0 +1,27 @@
+[project]
+name = "ltx-blender-bridge"
+version = "0.1.0"
+description = "Blender → LTX-2 bridge: export control passes from 3D scenes and run shot-based video generation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "ltx-core",
+    "ltx-pipelines",
+    "torch",
+    "google-genai>=1.0",
+    "python-dotenv",
+    "Pillow",
+    "numpy",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart",
+]
+
+[project.scripts]
+ltx-blender-run = "ltx_blender_bridge.runner:main"
+ltx-blender-hero-chain = "ltx_blender_bridge.tools.hero_chain:main"
+ltx-blender-api = "ltx_blender_bridge.api.server:main"
+
+[build-system]
+requires = ["uv_build>=0.9.8,<0.10.0"]
+build-backend = "uv_build"

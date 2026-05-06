@@ -1,0 +1,16 @@
+===== run_iters.sh begin: Tue May  5 10:42:26 UTC 2026 =====
+[10:42:26] iter-2: LTX start
+===== run_iters.sh begin: Tue May  5 10:43:22 UTC 2026 =====
+[10:43:22] iter-2: LTX start
+[11:50:xx] iter-2   LTX≈01:07:00  stitch≈00:00:05  total≈01:07:05  (ffmpeg-stitch in runner failed; PyAV-stitched manually)
+===== run_iters.sh aborted (set -e + ffmpeg bug) — iter-5..8 not run =====
+===== run_iters_resume.sh begin: Tue May  5 12:22:50 UTC 2026 =====
+[12:22:50] iter-5: LTX start
+[13:29:01] iter-5   LTX=01:06:02  stitch=00:00:09  total=01:06:11
+[13:29:01] iter-6: LTX start
+[14:35:36] iter-6   LTX=01:06:26  stitch=00:00:09  total=01:06:35
+[14:35:36] iter-7: LTX start
+[15:41:52] iter-7   LTX=01:06:07  stitch=00:00:09  total=01:06:16
+[15:41:52] iter-8: LTX start
+[16:48:56] iter-8   LTX=01:06:55  stitch=00:00:09  total=01:07:04
+===== run_iters_resume.sh done: total=04:26:06 =====

@@ -1,0 +1,16 @@
+{
+  "video": {
+    "path": "/home/satyam/explore/mx-video/LTX-2/renders/bedroom_shot_07/out_011/bedroom_shot_07.mp4",
+    "size_bytes": 3881561,
+    "width": 1536,
+    "height": 1024,
+    "frames": 241,
+    "fps": 48.0,
+    "duration_seconds": 5.021
+  },
+  "manifest_file": {
+    "path": "/home/satyam/explore/mx-video/LTX-2/renders/bedroom_shot_07/shots.json",
+    "size_bytes": 1623
+  },
+  "wall_time_seconds": 115.0
+}

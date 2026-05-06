@@ -1,0 +1,91 @@
+acceleration:
+  load_text_encoder_in_8bit: false
+  mixed_precision_mode: bf16
+  quantization: null
+checkpoints:
+  interval: 500
+  keep_last_n: 3
+  no_resume: false
+  precision: bfloat16
+  save_training_state: minimal
+data:
+  num_dataloader_workers: 2
+  preprocessed_data_root: /home/satyam/explore/mx-video/LTX-2/datasets/baahubali_teaser/.precomputed
+flow_matching:
+  timestep_sampling_mode: shifted_logit_normal
+  timestep_sampling_params: {}
+hub:
+  hub_model_id: null
+  push_to_hub: false
+lora:
+  alpha: 16
+  dropout: 0.0
+  rank: 16
+  target_modules:
+  - to_k
+  - to_q
+  - to_v
+  - to_out.0
+model:
+  load_checkpoint: null
+  model_path: /home/satyam/explore/mx-video/LTX-2/models/ltx/ltx-2.3-22b-dev.safetensors
+  text_encoder_path: /home/satyam/explore/mx-video/LTX-2/models/gemma
+  training_mode: lora
+optimization:
+  batch_size: 1
+  enable_gradient_checkpointing: true
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_params: {}
+  scheduler_type: linear
+  steps: 1500
+output_dir: /home/satyam/explore/mx-video/LTX-2/experiments/013-style-lora-baahubali/training_output
+seed: 42
+training_strategy:
+  audio_latents_dir: audio_latents
+  first_frame_conditioning_p: 0.5
+  name: text_to_video
+  with_audio: false
+validation:
+  frame_rate: 24.0
+  generate_audio: false
+  guidance_scale: 4.0
+  images: null
+  include_reference_in_output: false
+  inference_steps: 20
+  interval: 250
+  negative_prompt: worst quality, inconsistent motion, blurry, jittery, distorted
+  prompts:
+  - In the style of Baahubali Eternal War. A lone warrior stands on a rocky cliff
+    overlooking a vast fantasy landscape at sunset, crimson clouds, dramatic atmospheric
+    haze and floating embers.
+  - In the style of Baahubali Eternal War. An ornate Indian palace throne room interior
+    with warm amber golden lighting, ornate silver pillars and carved decorations,
+    royal figures in embroidered traditional attire.
+  - A modern serene bedroom interior at golden hour, crisp white linen sheets, brass
+    pendant lamps, wooden wardrobe.
+  reference_downscale_factor: 1
+  reference_videos: null
+  seed: 42
+  skip_initial_validation: true
+  stg_blocks:
+  - 29
+  stg_mode: stg_v
+  stg_scale: 1.0
+  video_dims: !!python/tuple
+  - 576
+  - 320
+  - 49
+  videos_per_prompt: 1
+wandb:
+  enabled: false
+  entity: null
+  log_validation_videos: true
+  project: ltx-2-trainer
+  tags:
+  - ltx2
+  - lora
+  - baahubali
+  - style
